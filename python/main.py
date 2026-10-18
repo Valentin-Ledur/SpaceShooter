@@ -63,9 +63,9 @@ episode_count = 0
 frame_count = 0
 
 # Nombre de frame ou une action aléatoire est prise
-epsilon_random_frames = 100000
+epsilon_random_frames = 50000
 # Nombre de frame ou une action est prise par le model
-epsilon_greedy_frames = 1500000
+epsilon_greedy_frames = 500000
 # Maximum replay length, valeur de la doc 100000
 max_memory_length = 1000000
 # Nombre d'action entre chaque update
@@ -78,7 +78,8 @@ state_history = np.zeros((max_memory_length, num_parameters), dtype=np.float32)
 state_next_history = np.zeros((max_memory_length, num_parameters), dtype=np.float32)
 move_action_history = np.zeros(max_memory_length, dtype=np.int32)
 shoot_action_history = np.zeros(max_memory_length, dtype=np.int32)
-rewards_history = np.zeros(max_memory_length, dtype=np.float32)
+shoot_rewards_history = np.zeros(max_memory_length, dtype=np.float32)
+move_rewards_history = np.zeros(max_memory_length, dtype=np.float32)
 done_history = np.zeros(max_memory_length, dtype=np.float32)
 
 buffer_counter = 0
@@ -90,6 +91,40 @@ loss_function = keras.losses.Huber()
 current_time = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
 train_log_dir = 'logs/spaceshooter/' + current_time
 summary_writer = tf.summary.create_file_writer(train_log_dir)
+
+@tf.function
+def train_step(state_sample, state_next_sample, move_reward_sample, shoot_reward_sample,
+               move_action_sample, safe_shoot_actions, shoot_mask_valid, done_sample):
+
+    online_next_move_q, online_next_shoot_q = model(state_next_sample, training=False)
+    next_move_masks = keras.ops.one_hot(keras.ops.argmax(online_next_move_q, axis=1), num_move_actions)
+
+    target_next_move_q, target_next_shoot_q = model_target(state_next_sample, training=False)
+    max_next_move_q = keras.ops.sum(target_next_move_q * next_move_masks, axis=1)
+
+    target_move_q = move_reward_sample + (1.0 - done_sample) * gamma * max_next_move_q
+    target_shoot_q = shoot_reward_sample
+
+    move_masks = keras.ops.one_hot(move_action_sample, num_move_actions)
+    shoot_masks = keras.ops.one_hot(safe_shoot_actions, num_shoot_actions)
+
+    with tf.GradientTape() as tape:
+        all_move_q, all_shoot_q = model(state_sample, training=True)
+        predicted_move_q = keras.ops.sum(all_move_q * move_masks, axis=1)
+        predicted_shoot_q = keras.ops.sum(all_shoot_q * shoot_masks, axis=1)
+
+        move_loss = loss_function(target_move_q, predicted_move_q)
+        shoot_loss = loss_function(target_shoot_q, predicted_shoot_q, sample_weight=shoot_mask_valid)
+        loss = move_loss + shoot_loss
+
+    grads = tape.gradient(loss, model.trainable_variables)
+    optimizer.apply_gradients(zip(grads, model.trainable_variables))
+
+    tau = 0.005
+    for target_var, var in zip(model_target.trainable_variables, model.trainable_variables):
+        target_var.assign(tau * var + (1.0 - tau) * target_var)
+
+    return loss, move_loss, shoot_loss
 
 while True:
     model_inputs = SpaceShooter_IA.AIDataInput()
@@ -133,29 +168,32 @@ while True:
         step_inputs = env.step(OutputDataFromActions(move_action, shoot_action))
         state_next = step_inputs.obs
         state_next= np.array(state_next)
-        reward = step_inputs.training_score
+        move_reward = step_inputs.move_reward
+        shoot_reward = step_inputs.shoot_reward
         done = step_inputs.done
 
-        episode_reward += reward
+        episode_reward += shoot_reward + move_reward
 
         idx = buffer_counter % max_memory_length
         state_history[idx] = state
         state_next_history[idx] = state_next
         move_action_history[idx] = move_action
         shoot_action_history[idx] = shoot_action if can_shoot else -1
-        rewards_history[idx] = reward
+        move_rewards_history[idx] = move_reward
+        shoot_rewards_history[idx] = shoot_reward
         done_history[idx] = float(done)
         buffer_counter += 1
         state = state_next
 
         current_buffer_size = min(buffer_counter, max_memory_length)
 
-        if frame_count % update_after_actions == 0 and len(done_history) > batch_size:
+        if frame_count % update_after_actions == 0 and current_buffer_size > batch_size:
             indices = np.random.choice(current_buffer_size, size=batch_size)
 
             state_sample = state_history[indices]
             state_next_sample = state_next_history[indices]
-            reward_sample = rewards_history[indices]
+            move_reward_sample = move_rewards_history[indices]
+            shoot_reward_sample = shoot_rewards_history[indices]
             move_action_sample = move_action_history[indices]
             done_sample = done_history[indices]
 
@@ -165,43 +203,16 @@ while True:
             normalized_shoot_weights = shoot_mask_valid * (batch_size / (valid_count + 1e-8))
             safe_shoot_actions = np.where(raw_shoot != -1, raw_shoot, 0)
 
-            next_move_q_values, next_shoot_q_values = model_target(state_next_sample, training=False)
-            max_next_move_q = keras.ops.amax(next_move_q_values, axis=1)
-            max_next_shoot_q = keras.ops.amax(next_shoot_q_values, axis=1)
+            loss, move_loss ,shoot_loss = train_step(state_sample, state_next_sample, move_reward_sample, shoot_reward_sample, move_action_sample, safe_shoot_actions, normalized_shoot_weights, done_sample)
 
-            target_move_q_values = reward_sample + (1.0 - done_sample) * gamma * max_next_move_q
-            target_shoot_q_values = reward_sample + (1.0 - done_sample) * gamma * max_next_shoot_q
-
-            move_masks = keras.ops.one_hot(move_action_sample, num_move_actions)
-            shoot_masks = keras.ops.one_hot(safe_shoot_actions, num_shoot_actions)
-
-            with tf.GradientTape() as tape:
-
-                all_move_q, all_shoot_q = model(state_sample)
-
-                predicted_move_q = keras.ops.sum(keras.ops.multiply(all_move_q, move_masks), axis=1)
-                predicted_shoot_q = keras.ops.sum(keras.ops.multiply(all_shoot_q, shoot_masks), axis=1)
-
-                move_loss = loss_function(target_move_q_values, predicted_move_q)
-                shoot_loss = loss_function(
-                    target_shoot_q_values, 
-                    predicted_shoot_q, 
-                    sample_weight=normalized_shoot_weights
-                )
-
-                loss = move_loss + shoot_loss
-
-            grads = tape.gradient(loss, model.trainable_variables)
-            optimizer.apply_gradients(zip(grads, model.trainable_variables))
-
-            with summary_writer.as_default():
-                tf.summary.scalar('Loss/Total', loss, step=frame_count)
-                tf.summary.scalar('Loss/Move', move_loss, step=frame_count)
-                tf.summary.scalar('Loss/Shoot', shoot_loss, step=frame_count)
-                tf.summary.scalar('Metrics/Epsilon', epsilon, step=frame_count)
+            if frame_count % 100 == 0:
+                with summary_writer.as_default():
+                    tf.summary.scalar('Loss/Total', loss, step=frame_count)
+                    tf.summary.scalar('Loss/Move', move_loss, step=frame_count)
+                    tf.summary.scalar('Loss/Shoot', shoot_loss, step=frame_count)
+                    tf.summary.scalar('Metrics/Epsilon', epsilon, step=frame_count)
 
         if frame_count % update_target_network == 0:
-            model_target.set_weights(model.get_weights())
             template = "running reward: {:.2f} at episode {}, frame count {}"
             print(template.format(running_reward, episode_count, frame_count))
 

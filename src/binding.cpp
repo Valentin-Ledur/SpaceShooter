@@ -12,7 +12,8 @@ PYBIND11_MODULE(SpaceShooter_IA, m)
     py::class_<AIDataInput>(m, "AIDataInput")
         .def(py::init<>())
         .def_readwrite("obs", &AIDataInput::obs)
-        .def_readwrite("training_score", &AIDataInput::training_score)
+        .def_readwrite("shoot_reward", &AIDataInput::shoot_reward)
+        .def_readwrite("move_reward", &AIDataInput::move_reward)
         .def_readwrite("done", &AIDataInput::done);
 
     py::class_<AIDataOutput>(m, "AIDataOutput")

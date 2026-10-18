@@ -97,9 +97,9 @@ const std::string ASTEROID_ICE_4_TEXTURE_PATH = "data/asteroid/ice/asteroid_ice_
 
 #if PYTHON
 
-const int AI_ASTEROID_SCORE = 30;
-const float AI_SURVIVING_SCORE = 0.1f;
-const int AI_LOSS_HP = 200;
+const float SHOOT_REWARD_ASTEROID = 1.f;
+const float MOVE_REWARD_COLLISION = -5.f;
+const float MOVE_SURVIVING_SCORE = 0.02f;
 
 #endif
 

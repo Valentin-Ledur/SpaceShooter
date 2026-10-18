@@ -37,7 +37,8 @@ private:
 
 #if PYTHON
     int ticks = 0;
-    float current_ia_score = 0.f;
+    float shoot_reward = 0.f;
+    float move_reward = 0.f;
     bool show_ia_play = false;
     void HandleAIOutput(AIDataOutput _ai_data_output);
     AIDataInput GetAIInput();

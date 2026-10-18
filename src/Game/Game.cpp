@@ -189,7 +189,8 @@ void Game::CheckCollision()
                 {
                     score += ASTEROID_SCORE;
 #if PYTHON
-                    current_ia_score += AI_ASTEROID_SCORE;
+                    shoot_reward += SHOOT_REWARD_ASTEROID;
+                    move_reward += 0.3f;
 #endif
                     a = list_asteroids->erase(a);
                 }
@@ -222,11 +223,14 @@ void Game::CheckCollision()
             int *hp = player_manager.GetPlayerHpPtr();
             *hp = *hp - 1;
 #if PYTHON
-            current_ia_score -= AI_LOSS_HP;
+            move_reward += MOVE_REWARD_COLLISION;
 #endif
             if (*hp <= 0)
             {
                 statut = GAME_OVER;
+#if PYTHON
+                move_reward -= 5.0f;
+#endif
             }
 
             player_manager.HandleEffect(a->GetEffect());
@@ -338,7 +342,47 @@ void Game::HandleAIOutput(AIDataOutput _ai_data_output)
 
     if (ticks % 10 == 0)
     {
-        projectile_manager.HandleAIOutput(_ai_data_output, *(player_manager.GetPlayerPositionPtr()));
+        SDL_Point p_pos = *(player_manager.GetPlayerPositionPtr());
+        projectile_manager.HandleAIOutput(_ai_data_output, p_pos);
+
+        if (_ai_data_output.shoot)
+        {
+            int vx = int(_ai_data_output.x * PROJECTILE_SPEED);
+            int vy = int(_ai_data_output.y * PROJECTILE_SPEED);
+            bool will_hit = false;
+
+            auto *list_asteroids = enemy_manager.GetAsteroidListPtr();
+            for (int k = 1; k <= 60 && !will_hit; ++k)
+            {
+                int px = p_pos.x + vx * k;
+                int py = p_pos.y + vy * k;
+                if (Utils::IsOutScreen(width, height, {px, py}))
+                    break;
+
+                for (auto &a : *list_asteroids)
+                {
+                    int ax = a.GetPosition()->x + a.GetDirection()->x * k;
+                    int ay = a.GetPosition()->y + a.GetDirection()->y * k;
+                    int half_size = 25 * a.GetSize();
+
+                    if (px >= ax - half_size && px <= ax + half_size &&
+                        py >= ay - half_size && py <= ay + half_size)
+                    {
+                        will_hit = true;
+                        break;
+                    }
+                }
+            }
+
+            if (will_hit)
+                shoot_reward += SHOOT_REWARD_ASTEROID;
+            else
+                shoot_reward -= 0.1f;
+        }
+        else
+        {
+            shoot_reward -= 0.05f;
+        }
     }
 }
 
@@ -351,6 +395,7 @@ AIDataInput Game::GetAIInput()
 
     inputs.push_back(float(p_pos->x) / width);
     inputs.push_back(float(p_pos->y) / height);
+
     inputs.push_back(float(p_hp));
 
     auto *asteroids = enemy_manager.GetAsteroidListPtr();
@@ -393,7 +438,7 @@ AIDataInput Game::GetAIInput()
         count++;
     }
     inputs.push_back(ticks % 10 == 0 ? 1.f : 0.f);
-    AIDataInput data = {inputs, current_ia_score, statut == GAME_OVER ? true : false};
+    AIDataInput data = {inputs, shoot_reward, move_reward, statut == GAME_OVER ? true : false};
 
     return data;
 }
@@ -420,7 +465,8 @@ AIDataInput Game::Step(AIDataOutput _ai_data_output)
 
     SDL_Event event = {};
     HandleEvent(event);
-    current_ia_score = 0.f;
+    shoot_reward = 0.f;
+    move_reward = 0.f;
 
     HandleAIOutput(_ai_data_output);
 
@@ -428,11 +474,29 @@ AIDataInput Game::Step(AIDataOutput _ai_data_output)
     enemy_manager.Update(width, height);
     projectile_manager.Update(width, height);
 
+    SDL_Point *p_pos = player_manager.GetPlayerPositionPtr();
+
+    float norm_x = float(p_pos->x) / width;
+    float norm_y = float(p_pos->y) / height;
+
+    float dx = norm_x - 0.5f;
+    float dy = norm_y - 0.5f;
+    float dist_to_center = std::hypot(dx, dy);
+
+    move_reward += 0.15f * (1.0f - dist_to_center);
+
+    const float border_margin = 0.15f;
+    if (norm_x < border_margin || norm_x > (1.0f - border_margin) ||
+        norm_y < border_margin || norm_y > (1.0f - border_margin))
+    {
+        move_reward -= 0.5f;
+    }
+
     CheckCollision();
 
     if (statut != GAME_OVER)
     {
-        current_ia_score += AI_SURVIVING_SCORE;
+        move_reward += MOVE_SURVIVING_SCORE;
     }
 
     ticks++;

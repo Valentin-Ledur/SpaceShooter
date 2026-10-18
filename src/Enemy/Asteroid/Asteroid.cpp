@@ -15,7 +15,7 @@ Asteroid::Asteroid(int _width, int _height)
     case 1: // gauche
     {
         position.x = 0;
-        position.y = Utils::Random(0, 10);
+        position.y = Utils::Random(0, _height);
         direction.x = Utils::Random(1, 10);
         direction.y = Utils::Random(-10, 10);
     }

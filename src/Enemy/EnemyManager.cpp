@@ -275,7 +275,7 @@ void EnemyManager::Reset()
     ticks = 0;
     addNewAsteroid = 0;
     addMore = 300;
-    timeNew = 15;
+    timeNew = 20;
 #endif
 
     asteroid_list.clear();

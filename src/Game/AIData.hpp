@@ -6,7 +6,8 @@
 typedef struct AIDataInput
 {
     std::vector<float> obs;
-    float training_score = 0.0f;
+    float shoot_reward = 0.f;
+    float move_reward = 0.f;
     bool done = false;
 } AIDataInput;
 

@@ -54,7 +54,7 @@ private:
     int ticks = 0;
     int addNewAsteroid = 0;
     int addMore = 300;
-    int timeNew = 15;
+    int timeNew = 20;
 #endif
 
     void DisplayBaseAsteroid(Asteroid _a, SDL_Renderer *_renderer, AsteroidType _type);
