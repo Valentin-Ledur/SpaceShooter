@@ -30,5 +30,6 @@ PYBIND11_MODULE(SpaceShooter_IA, m)
         .def(py::init<>())
         .def("reset", &Game::Reset)
         .def("step", &Game::Step, py::arg("ai_output"))
+        .def("cnnstep", &Game::CNNStep, py::arg("ai_output"))
         .def("showaiplay", &Game::ShowAIPlay, py::arg("show"));
 }

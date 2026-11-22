@@ -55,7 +55,12 @@ void Game::InitWindow()
     window = SDL_CreateWindow("Space Shooter", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 900, 900, window_flags);
 
     // Creation du rendu.
+
+#if PYTHON
+    renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_SOFTWARE | SDL_RENDERER_PRESENTVSYNC);
+#else
     renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+#endif
 
     if (SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND) != 0)
     {
@@ -530,6 +535,82 @@ void Game::ShowAIPlay(bool _show)
     {
         SDL_HideWindow(window);
     }
+}
+
+std::vector<unsigned char> Game::GetAIInputCNN()
+{
+    std::vector<unsigned char> pixels(width * height * 3);
+
+    int pitch = width * 3;
+    SDL_RenderReadPixels(
+        renderer,
+        NULL,
+        SDL_PIXELFORMAT_RGB24,
+        pixels.data(),
+        pitch);
+
+    return pixels;
+}
+
+std::vector<unsigned char> Game::CNNStep(AIDataOutput _ai_data_output)
+{
+    if (statut == GAME_OVER)
+    {
+        return GetAIInputCNN();
+    }
+
+    SDL_Event event = {};
+    HandleEvent(event);
+    shoot_reward = 0.f;
+    move_reward = 0.f;
+
+    HandleAIOutput(_ai_data_output);
+
+    player_manager.Update(width, height, _ai_data_output);
+    enemy_manager.Update(width, height);
+    projectile_manager.Update(width, height);
+
+    SDL_Point *p_pos = player_manager.GetPlayerPositionPtr();
+
+    float norm_x = float(p_pos->x) / width;
+    float norm_y = float(p_pos->y) / height;
+
+    float dx = norm_x - 0.5f;
+    float dy = norm_y - 0.5f;
+    float dist_to_center = std::hypot(dx, dy);
+
+    move_reward += 0.15f * (1.0f - dist_to_center);
+
+    const float border_margin = 0.15f;
+    if (norm_x < border_margin || norm_x > (1.0f - border_margin) ||
+        norm_y < border_margin || norm_y > (1.0f - border_margin))
+    {
+        move_reward -= 0.5f;
+    }
+
+    CheckCollision();
+
+    if (statut != GAME_OVER)
+    {
+        move_reward += MOVE_SURVIVING_SCORE;
+    }
+
+    ticks++;
+
+    SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+    SDL_RenderClear(renderer);
+
+    ui_manager.Display(renderer, PLAY);
+    enemy_manager.Display(renderer);
+    player_manager.Display(renderer);
+    projectile_manager.Display(renderer);
+
+    if (show_ia_play)
+    {
+        SDL_RenderPresent(renderer);
+    }
+
+    return GetAIInputCNN();
 }
 
 #endif

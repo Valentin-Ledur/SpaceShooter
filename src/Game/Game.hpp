@@ -42,6 +42,7 @@ private:
     bool show_ia_play = false;
     void HandleAIOutput(AIDataOutput _ai_data_output);
     AIDataInput GetAIInput();
+    std::vector<unsigned char> GetAIInputCNN();
 #endif
 
     void InitWindow();
@@ -61,6 +62,7 @@ public:
     void ShowAIPlay(bool _show);
     AIDataInput Reset();
     AIDataInput Step(AIDataOutput _ia_data_outpu);
+    std::vector<unsigned char> CNNStep(AIDataOutput _ia_data_outpu);
 #endif
 };
 
