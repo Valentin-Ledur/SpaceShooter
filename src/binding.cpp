@@ -14,7 +14,9 @@ PYBIND11_MODULE(SpaceShooter_IA, m)
         .def_readwrite("obs", &AIDataInput::obs)
         .def_readwrite("shoot_reward", &AIDataInput::shoot_reward)
         .def_readwrite("move_reward", &AIDataInput::move_reward)
-        .def_readwrite("done", &AIDataInput::done);
+        .def_readwrite("done", &AIDataInput::done)
+        .def_readwrite("score", &AIDataInput::score)
+        .def_readwrite("ticks", &AIDataInput::ticks);
 
     py::class_<AIDataOutput>(m, "AIDataOutput")
         .def(py::init<>())
@@ -30,6 +32,5 @@ PYBIND11_MODULE(SpaceShooter_IA, m)
         .def(py::init<>())
         .def("reset", &Game::Reset)
         .def("step", &Game::Step, py::arg("ai_output"))
-        .def("cnnstep", &Game::CNNStep, py::arg("ai_output"))
         .def("showaiplay", &Game::ShowAIPlay, py::arg("show"));
 }

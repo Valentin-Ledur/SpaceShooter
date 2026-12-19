@@ -114,12 +114,6 @@ void EnemyManager::Update(int _width, int _height)
         asteroid_list.push_back(Asteroid(_width, _height));
         addNewAsteroid += timeNew;
     }
-    /*
-    if (addMore < ticks && timeNew > 30)
-    {
-        timeNew -= 1;
-        addMore += 1000;
-    }*/
 
     ticks++;
 #endif
@@ -267,14 +261,13 @@ void EnemyManager::Reset()
 
 #if !PYTHON
     // A changer
-    addNewAsteroid = (int)SDL_GetTicks();
+    addNewAsteroid = (int)SDL_GetTicks() + 1000;
     addMore = 1000;
     timeNew = 500;
     asteroid_list.clear();
 #else
     ticks = 0;
     addNewAsteroid = 0;
-    addMore = 300;
     timeNew = 20;
 #endif
 

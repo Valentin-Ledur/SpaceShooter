@@ -3,13 +3,15 @@
 
 #include <vector>
 
-typedef struct AIDataInput
+struct AIDataInput
 {
     std::vector<float> obs;
-    float shoot_reward = 0.f;
-    float move_reward = 0.f;
+    float shoot_reward = 0.0f;
+    float move_reward = 0.0f;
     bool done = false;
-} AIDataInput;
+    int score = 0;
+    int ticks = 0;
+};
 
 typedef struct AIDataOutput
 {

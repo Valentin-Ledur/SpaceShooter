@@ -2,99 +2,178 @@
 
 <img src="old/spaceshooter.webp">
 
-## Contexte :
+## Contexte
 
-J'ai réalisé ce jeu 2D de type ***SpaceShooter*** pour apprendre les bases des langages C et C++, ainsi qu'à utiliser vcpkg dans Visual Studio Code avec l'extension cmake.
+J'ai réalisé ce jeu 2D de type ***SpaceShooter*** pour apprendre les bases des langages C et C++, ainsi qu'à utiliser vcpkg dans Visual Studio Code avec l'extension CMake. Le projet a ensuite été étendu dans le cadre du Master 2 ISICG avec un module d'apprentissage par renforcement profond (Deep Q-Learning).
 
-## Commandes :
+## Commandes
 
-Les boutons de la souris permettent au joueur de tirer et les touches **Z, Q, S, D** permettent de se déplacer.<br>
+Les boutons de la souris permettent au joueur de tirer et les touches **Z, Q, S, D** permettent de se déplacer.
 
-Pour mettre le jeu en pause, il faut appuyer sur **ECHAP** pour la version Windows et **E** pour la version web.
+Pour mettre le jeu en pause, il faut appuyer sur **ECHAP** pour la version bureau et **E** pour la version web.
 
-## Joueur :
+## Joueur
 
-Le joueur est un petit vaisseau spatial qui apparaît au centre de l'écran au début de la partie. Il a 3 vies affichées en haut à gauche et un score affiché en haut à droite.
+Le joueur est un petit vaisseau spatial qui apparaît au centre de l'écran au début de la partie. Il dispose de 3 vies affichées en haut à gauche et d'un score affiché en haut à droite.
 
-## Types d'Ennemis :
+## Types d'ennemis
 
-Il existe 3 types d'astéroïdes qui rapportent tous 20 points lors de leur destruction:
+Il existe 3 types d'astéroïdes qui rapportent tous 20 points lors de leur destruction :
 
-- **Rocheux**, ce sont les astéroïdes de base;
+- **Rocheux** : ce sont les astéroïdes de base.
+- **Métalliques** : plus clairs que les astéroïdes rocheux, ils ont une chance d'apparaître avec un morceau de métal qui leur confère une protection contre le premier projectile rencontré.
+- **Glaciaux** : ralentissent le joueur pendant 5 secondes s'ils le touchent.
 
-- **Métalliques**, plus clairs que les astéroïdes rocheux, ils ont une chance d'apparaître avec un morceau de métal qui leur confère une protection contre le premier projectile rencontré;
+## Bibliothèques utilisées
 
-- **Glaciaux**, ralentissent le joueur pendant 5 secondes s'ils le touchent;
+- **Jeu C++** : SDL2, SDL2_ttf, SDL2_image
+- **Module IA** : pybind11, TensorFlow / Keras, NumPy, TensorBoard
 
-## Bibliothèques utilisées :
+## Structure du code
 
-- SDL2
-
-- SDL2_ttf
-
-- SDL2_image
-
-## Structure du code :
-
-Ce projet ayant été réalisé sur plusieurs années et ayant été réécrit dans différents langages, j'ai restructuré voire recommencé plusieurs parties du code plusieurs fois.
+Ce projet ayant été réalisé sur plusieurs années et réécrit dans différents langages, plusieurs parties du code ont été restructurées au fil du temps.
 
 ### 1. Version C
 
-Pour la version C, il n'existait que quelques fichiers qui étaient compilés à l'aide de la commande gcc directement dans un terminal:
+Pour la version C, il n'existait que quelques fichiers compilés directement avec `gcc` dans un terminal :
 
-- main.c qui servait à appeler la classe game;
-
-- Game.c qui regroupait toutes les actions et les entités (joueur, projectiles, astéroïdes ...), ainsi que les fonctions utilitaires comme ajouter un texte à un rendu, la fonction Random permettant de générer un nombre aléatoire... ;
-
-- joueur.c qui représentait le joueur;
-
-- asteroid.c qui représentait les différents types d'astéroïdes;
+- `main.c` : appelait la logique principale du jeu ;
+- `Game.c` : regroupait toutes les actions et les entités (joueur, projectiles, astéroïdes...), ainsi que les fonctions utilitaires (rendu de texte, génération aléatoire...) ;
+- `joueur.c` : représentait le joueur ;
+- `asteroid.c` : représentait les différents types d'astéroïdes.
 
 ### 2. Version C++ (finale)
 
-Passer au C++ m'a permis de revoir la structure globale de mon projet ainsi que d'utiliser cmake et vcpkg pour gérer les bibliothèques que j'ai utilisées et pour compiler le code. Ainsi que de passer au compilateur **MSVC** pour la version Windows et **Emscripten** pour ajouter une version web ([disponible ici](https://valentin-ledur.github.io/valentin-ledur/spaceshooter/launch.html)).<br>
+Passer au C++ m'a permis de revoir la structure globale du projet, d'utiliser CMake et vcpkg pour gérer les dépendances et la compilation, ainsi que d'ajouter une version web grâce à **Emscripten** ([disponible ici](https://valentin-ledur.github.io/valentin-ledur/spaceshooter/launch.html)).
 
-Pour cette version, je suis passé d'une structure monolithique où la classe ***Game*** gérait tout à un système de ***managers*** pour séparer les différentes responsabilités:
+L'architecture est passée d'une structure monolithique à un système de ***managers*** séparant les responsabilités :
 
-- PlayerManager qui s'occupe des **actions relatives au joueur**;
+- `PlayerManager` : gère les **actions relatives au joueur** ;
+- `EnemyManager` : gère la **génération et le déplacement des astéroïdes** ;
+- `UIManager` : gère les **éléments des menus (`start`, `play`, `game_over` et `pause`)** ;
+- `ProjectileManager` : gère **la création et le déplacement des projectiles du joueur** ;
+- `Game` : **orchestre l'ensemble des managers et gère les collisions entre entités** (ainsi que l'interface avec Python en mode IA) ;
+- `Utils` : regroupe les fonctions utilitaires (création de textures, génération aléatoire, etc.).
 
-- EnemyManager qui s'occupe de la **génération des astéroïdes**;
-
-- UIManager qui s'occupe de la **création des éléments des menus (start, play, game_over et pause)**;
-
-- ProjectileManager qui s'occupe de **la création et des déplacements des projectiles du joueur**;
-
-- La classe Game, qui s'occupe **d'appeler tous les managers et de gérer les collisions entre les entités**;
-
-- Le namespace ***Utils*** regroupe les fonctions utilitaires qui servent entre autres à **créer une texture ou générer un nombre aléatoire**;
-
-## Compilation
+## Compilation du jeu
 
 Commencez par cloner le projet :
 
-`git clone https://github.com/Valentin-Ledur/SpaceShooter.git`
+```bash
+git clone [https://github.com/Valentin-Ledur/SpaceShooter.git](https://github.com/Valentin-Ledur/SpaceShooter.git)
+cd SpaceShooter
+```
 
-`cd SpaceShooter`
-
-Ensuite, assurez-vous d'avoir installé **vcpkg** ainsi que d'avoir créé la variable d'environnement
-**VCPKG_ROOT**, mais aussi **Emscripten** et la variable **EMSDK** si vous souhaitez compiler pour le Web.
+Assurez-vous d'avoir installé **CMake**, **Ninja** et **vcpkg** (avec la variable d'environnement `VCPKG_ROOT` configurée), ainsi qu'**Emscripten** et la variable `EMSDK` si vous souhaitez compiler pour le Web.
 
 ### Visual Studio Code
 
-Pour compiler à l'aide de l'interface de Visual Studio Code, vous aurez besoin de l'extension CMake, ainsi que d'exécuter Visual Studio Code dans un terminal ayant accès au compilateur correspondant à la plateforme que vous visez (MSVC pour Windows et Emscripten pour le Web). Ensuite, si vous avez configuré correctement votre environnement, vous n'aurez plus qu'à utiliser l'interface de Visual Studio Code pour compiler/exécuter le programme.
+Pour compiler via l'interface de Visual Studio Code, installez l'extension **CMake Tools** et lancez Visual Studio Code depuis un terminal ayant accès au compilateur ciblé (MSVC pour Windows, GCC/Clang pour Linux ou Emscripten pour le Web), puis sélectionnez le preset souhaité.
 
 ### CMake Windows
 
-Pour compiler en ligne de commande pour Windows :
+```bash
+cmake --preset windows
+cmake --build build_windows
+```
 
-`cmake -B build -S . --preset windows`
+### CMake Linux
 
-`cmake --build build`
+```bash
+cmake --preset linux
+cmake --build build_linux
+```
 
-### CMake Emscripten
+### CMake Emscripten (Web)
 
-Pour compiler en ligne de commande pour le Web :
+```bash
+cmake --preset web
+cmake --build build_web
+```
 
-`cmake -B build -S . --preset web`
+## Intelligence Artificielle (Deep Q-Learning)
 
-`cmake --build build`
+Le projet intègre un module d'apprentissage par renforcement profond permettant d'entraîner un agent autonome à jouer à **SpaceShooter 2D**. Le moteur C++ est exposé à Python via **pybind11** (`SpaceShooter_IA`) et piloté par un réseau **Double DQN multi-têtes** (une branche dédiée au déplacement et une branche dédiée au tir) implémenté avec **TensorFlow / Keras**.
+
+### Structure du dossier `python/`
+
+- `python/model.py` : architecture du réseau neuronal (MLP à 54 entrées et 2 sorties de 9 actions) et conversion des actions vers le moteur C++.
+- `python/main.py` : script d'entraînement (Experience Replay, Double DQN, mise à jour douce du réseau cible et suivi TensorBoard).
+- `python/test.py` : script de démonstration visuelle et d'évaluation quantitative (modèle entraîné ou baseline aléatoire).
+- `python/best_ai_model.keras` : poids du meilleur modèle entraîné.
+
+### Installation des dépendances Python
+
+Depuis la racine du projet, créez un environnement virtuel puis installez les paquets nécessaires (Linux avec GPU NVIDIA recommandé) :
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install "tensorflow[and-cuda]" tensorboard numpy
+```
+
+*(Pour une exécution sur CPU uniquement, remplacez `"tensorflow[and-cuda]"` par `tensorflow`.)*
+
+### Compilation du module Python (`SpaceShooter_IA`)
+
+Les presets CMake activent automatiquement l'option `PYTHON` ainsi que la feature vcpkg `python` afin de générer le module `SpaceShooter_IA` :
+
+- **Linux (recommandé pour l'entraînement GPU) :**
+
+```bash
+cmake --preset linux-python-AI
+cmake --build build_linux_AI
+```
+
+- **Windows :**
+
+```bash
+cmake --preset windows-python-AI
+cmake --build build_windows_AI
+```
+
+### Entraînement de l'IA (`main.py`)
+
+Lancez l'entraînement depuis la racine du dépôt (la fenêtre SDL reste masquée pour maximiser la vitesse de simulation) :
+
+```bash
+python python/main.py
+```
+
+Les poids du modèle sont sauvegardés périodiquement et les métriques d'entraînement (pertes, récompenses, score classique du jeu, temps de survie) sont enregistrées dans `logs/spaceshooter/`.
+
+Pour visualiser les courbes d'apprentissage dans TensorBoard :
+
+```bash
+tensorboard --logdir logs/spaceshooter/
+```
+
+Puis ouvrez `http://localhost:6006/` dans votre navigateur.
+
+### Démonstration et évaluation (`test.py`)
+
+Exécutez les commandes suivantes depuis la **racine du projet** (nécessaire pour charger les textures du dossier `data/`) :
+
+- **Démonstration visuelle (voir le meilleur modèle jouer) :**
+
+```bash
+python python/test.py --mode model --episodes 3 --render
+```
+
+- **Reproduire l'évaluation quantitative du modèle (30 épisodes, sans affichage) :**
+
+```bash
+python python/test.py --mode model --episodes 30
+```
+
+- **Reproduire l'évaluation de la baseline aléatoire (30 épisodes) :**
+
+```bash
+python python/test.py --mode random --episodes 30
+```
+
+- **Tester un fichier de poids spécifique :**
+
+```bash
+python python/test.py --mode model --model python/ai_model.keras --episodes 10 --render
+```

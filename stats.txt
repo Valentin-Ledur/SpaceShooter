@@ -1,0 +1,50 @@
+Chargement du modèle : /home/val/M2/SpaceShooter/python/best_ai_model.keras
+Épisode 01/30 | Score :  3340 | Survie :  55.80s
+Épisode 02/30 | Score :  3420 | Survie :  61.67s
+Épisode 03/30 | Score :  3960 | Survie :  68.87s
+Épisode 04/30 | Score :  5180 | Survie :  93.78s
+Épisode 05/30 | Score :  3480 | Survie :  60.55s
+Épisode 06/30 | Score :  3480 | Survie :  62.10s
+Épisode 07/30 | Score :  9440 | Survie : 170.55s
+Épisode 08/30 | Score :  7340 | Survie : 132.47s
+Épisode 09/30 | Score :  6080 | Survie : 111.43s
+Épisode 10/30 | Score :  8720 | Survie : 168.05s
+Épisode 11/30 | Score :  2700 | Survie :  50.82s
+Épisode 12/30 | Score :  3520 | Survie :  65.50s
+Épisode 13/30 | Score :  3660 | Survie :  65.28s
+Épisode 14/30 | Score :  6740 | Survie : 120.13s
+Épisode 15/30 | Score :  1500 | Survie :  23.72s
+Épisode 16/30 | Score :  1440 | Survie :  26.62s
+Épisode 17/30 | Score :  2900 | Survie :  53.22s
+Épisode 18/30 | Score :  9720 | Survie : 179.68s
+Épisode 19/30 | Score :  6020 | Survie : 107.23s
+Épisode 20/30 | Score :  4420 | Survie :  81.88s
+Épisode 21/30 | Score :  1020 | Survie :  16.27s
+Épisode 22/30 | Score :  6720 | Survie : 123.63s
+Épisode 23/30 | Score :  1720 | Survie :  33.57s
+Épisode 24/30 | Score :  4720 | Survie :  81.60s
+Épisode 25/30 | Score :  2180 | Survie :  41.15s
+Épisode 26/30 | Score :  2340 | Survie :  38.68s
+Épisode 27/30 | Score :  5880 | Survie : 102.10s
+Épisode 28/30 | Score :  1940 | Survie :  29.82s
+Épisode 29/30 | Score :  7520 | Survie : 146.12s
+Épisode 30/30 | Score :   780 | Survie :  17.18s
+
+--- Résumé de l'évaluation ---
+Agent          : model
+Épisodes       : 30
+Score classique: moy=4396.0 | std=2479.8 | min=780 | max=9720
+Temps de survie: moy=79.65s | std=46.40s | min=16.27s | max=179.68s
+
+
+Épisode 01/5 | Score :   420 | Survie :  17.27s
+Épisode 02/5 | Score :   160 | Survie :   7.93s
+Épisode 03/5 | Score :   540 | Survie :  20.27s
+Épisode 04/5 | Score :   300 | Survie :  14.02s
+Épisode 05/5 | Score :   160 | Survie :   8.77s
+
+--- Résumé de l'évaluation ---
+Agent          : random
+Épisodes       : 5
+Score classique: moy=316.0 | std=148.3 | min=160 | max=540
+Temps de survie: moy=13.65s | std=4.76s | min=7.93s | max=20.27s

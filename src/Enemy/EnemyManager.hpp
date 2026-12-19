@@ -53,7 +53,6 @@ private:
 #else
     int ticks = 0;
     int addNewAsteroid = 0;
-    int addMore = 300;
     int timeNew = 20;
 #endif
 

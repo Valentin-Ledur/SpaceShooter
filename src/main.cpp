@@ -30,4 +30,4 @@ int main(int argc, char *argv[])
     return 0;
 }
 
-// 1818 lignes de C++
+// 1818 lignes de C++ avant IA
